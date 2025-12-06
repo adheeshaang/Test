@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Driver Tracker</title>
+<style>
+  body { font-family: Arial; padding:20px; }
+  input, button { width:100%; padding:12px; margin:8px 0; }
+</style>
+</head>
+<body>
+<h3>Bus Driver Tracking</h3>
+<input id="busId" placeholder="Enter Bus ID" />
+<button onclick="start()">Start Tracking</button>
+<button onclick="stop()">Stop</button>
+<p id="status">Status: idle</p>
+
+<script>
+let watchId = null;
+const status = document.getElementById('status');
+
+function start() {
+  const id = document.getElementById('busId').value.trim();
+  if (!id) return alert('Enter Bus ID');
+  if (!('geolocation' in navigator)) return alert('Geolocation not supported');
+
+  watchId = navigator.geolocation.watchPosition(pos => {
+    fetch('/api/update-location', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id, lat: pos.coords.latitude, lng: pos.coords.longitude })
+    });
+    status.innerText = `Sending location: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+  }, err => { status.innerText = 'Error: ' + err.message; }, { enableHighAccuracy:true });
+}
+
+function stop() {
+  if (watchId) navigator.geolocation.clearWatch(watchId);
+  status.innerText = 'Stopped';
+}
+</script>
+</body>
+</html>

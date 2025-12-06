@@ -1,0 +1,45 @@
+
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Live Bus Tracker</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+  body { font-family: Arial; margin:0; padding:12px; }
+  #map { height: 70vh; border-radius: 10px; }
+  input, button { width:100%; padding:10px; margin:6px 0; }
+</style>
+</head>
+<body>
+<h2>Sri Lanka – Live Bus Tracker</h2>
+<input placeholder="Pickup location" />
+<input placeholder="Destination" />
+<button>Search (basic)</button>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+<script>
+const map = L.map('map').setView([7.8731, 80.7718], 7); // Center Sri Lanka
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+const socket = io();
+const markers = {};
+
+// Initial load
+socket.on('initial', buses => { buses.forEach(updateBus); });
+
+// Live updates
+socket.on('busUpdate', bus => { updateBus(bus); });
+
+function updateBus(bus) {
+  if (markers[bus.id]) markers[bus.id].setLatLng([bus.lat, bus.lng]);
+  else markers[bus.id] = L.marker([bus.lat, bus.lng])
+                       .addTo(map)
+                       .bindPopup(`<b>${bus.id}</b><br/>${bus.lat.toFixed(5)}, ${bus.lng.toFixed(5)}`);
+}
+</script>
+</body>
+</html>
